@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>Simulador de Jornadas V4 - Blip & LM Mobilidade</title>
+ <link rel="preconnect" href="https://fonts.googleapis.com">
+ <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+ <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+ 
+<style>
+ :root {
+ --lm-blue: #002B49;
+ --lm-orange: #FF6B00;
+ --lm-orange-light: #fff0e6;
+ --azul-blip: #0091FF;
+ --dark-bg: #0f172a;
+ --bg-whatsapp: #efeae2;
+ --balao-bot: #ffffff;
+ --balao-user: #e2f7cb;
+ --txt-main: #111b21;
+ }
+
+ * {
+ box-sizing: border-box;
+ margin: 0;
+ padding: 0;
+ font-family: 'Lexend', sans-serif;
+ }
+
+ body {
+ background: linear-gradient(135deg, var(--dark-bg) 0%, #1e293b 100%);
+ color: #ffffff;
+ min-height: 100vh;
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ padding: 20px;
+ }
+
+ /* Header com Logos */
+ header {
+ display: flex;
+ justify-content: space-between;
+ align-items: center;
+ width: 100%;
+ max-width: 1200px;
+ padding: 15px 35px;
+ background: rgba(255, 255, 255, 0.03);
+ border-radius: 16px;
+ backdrop-filter: blur(10px);
+ border: 1px solid rgba(255, 255, 255, 0.1);
+ margin-bottom: 30px;
+ }
+
+ .logo-lm { height: 40px; object-fit: contain; }
+ .logo-blip { height: 32px; object-fit: contain; }
+
+ /* Layout Principal */
+ main {
+ display: flex;
+ width: 100%;
+ max-width: 1200px;
+ gap: 40px;
+ justify-content: center;
+ align-items: stretch;
+ }
+
+ /* Painel de Controle Lateral */
+ .control-panel {
+ flex: 1;
+ background: rgba(255, 255, 255, 0.05);
+ padding: 25px;
+ border-radius: 16px;
+ border: 1px solid rgba(255, 255, 255, 0.1);
+ max-height: 780px;
+ overflow-y: auto;
+ }
+
+ .control-panel::-webkit-scrollbar { width: 8px; }
+ .control-panel::-webkit-scrollbar-track { background: transparent; }
+ .control-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+
+ .control-panel h2 {
+ font-size: 1.3rem;
+ margin-bottom: 10px;
+ color: var(--lm-orange);
+ font-weight: 600;
+ }
+ 
+ .control-panel p.subtitle {
+ font-size: 0.9rem;
+ color: #cbd5e1;
+ margin-bottom: 20px;
+ line-height: 1.5;
+ }
+
+ .journey-btn {
+ width: 100%;
+ padding: 14px;
+ background: rgba(255, 255, 255, 0.04);
+ border: 2px solid transparent;
+ border-radius: 12px;
+ color: #fff;
+ text-align: left;
+ cursor: pointer;
+ transition: all 0.3s ease;
+ margin-bottom: 10px;
+ }
+
+ .journey-btn:hover { background: rgba(255, 255, 255, 0.1); }
+ .journey-btn.active { border-color: var(--lm-orange); background: rgba(255, 107, 0, 0.1); }
+ .journey-btn h3 { font-size: 0.95rem; margin-bottom: 5px; display: flex; align-items: center; gap: 10px; }
+ .journey-btn p { font-size: 0.8rem; color: #94a3b8; margin-bottom: 0; line-height: 1.4; }
+
+ /* Simulador de Smartphone */
+ .phone-container {
+ width: 385px;
+ height: 780px;
+ background: #000000;
+ border-radius: 44px;
+ padding: 12px;
+ box-shadow: 0 25px 50px -12px rgba(0,0,0,0.7);
+ border: 4px solid #334155;
+ position: relative;
+ flex-shrink: 0;
+ }
+
+ .phone-screen {
+ width: 100%;
+ height: 100%;
+ background: var(--bg-whatsapp);
+ border-radius: 32px;
+ overflow: hidden;
+ display: flex;
+ flex-direction: column;
+ position: relative;
+ }
+
+ /* Topbar do WhatsApp */
+ .wa-header {
+ background: var(--lm-blue);
+ padding: 35px 15px 12px 15px;
+ display: flex;
+ align-items: center;
+ gap: 10px;
+ color: white;
+ box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+ z-index: 2;
+ }
+
+ .wa-avatar {
+ width: 38px; height: 38px; background: white; border-radius: 50%;
+ display: flex; align-items: center; justify-content: center;
+ font-weight: bold; color: var(--lm-blue); font-size: 0.9rem;
+ }
+
+ .wa-info h4 { font-size: 0.95rem; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+ .wa-info p { font-size: 0.7rem; color: #cbd5e1; }
+ .wa-badge { background: #25D366; width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+ /* Corpo do Chat */
+ .wa-chat-body {
+ flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; scroll-behavior: smooth;
+ }
+
+ /* Balões de Mensagem */
+ .msg {
+ max-width: 85%; padding: 9px 12px; font-size: 0.85rem; position: relative; line-height: 1.4;
+ color: var(--txt-main); box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+ }
+ .msg-bot { background: var(--balao-bot); align-self: flex-start; border-radius: 0px 12px 12px 12px; }
+ .msg-user { background: var(--balao-user); align-self: flex-end; border-radius: 12px 0px 12px 12px; }
+ .msg-time { font-size: 0.65rem; color: #8696a0; text-align: right; margin-top: 4px; display: block; }
+
+ /* Componentes Meta UI & Blip Payments */
+ .meta-list-container { margin-top: 8px; border-top: 1px solid #e9ecef; padding-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+ .meta-list-header { font-size: 0.75rem; font-weight: 600; color: #667781; padding: 4px 0; text-transform: uppercase; }
+ .meta-menu-option {
+ background: #f8f9fa; border: 1px solid #e9ecef; padding: 10px 12px; border-radius: 8px;
+ font-size: 0.85rem; color: var(--lm-blue); font-weight: 600; cursor: pointer; transition: all 0.2s;
+ display: flex; justify-content: space-between; align-items: center;
+ }
+ .meta-menu-option:hover { background: var(--lm-orange-light); border-color: var(--lm-orange); }
+ .meta-menu-option::after { content: "➔"; font-size: 0.75rem; opacity: 0.7; }
+ 
+ .meta-buttons-inline { display: flex; gap: 6px; margin-top: 8px; border-top: 1px solid #e9ecef; padding-top: 8px; flex-wrap: wrap; }
+ .meta-btn-quick {
+ flex: 1; min-width: 80px; background: #ffffff; color: var(--lm-blue); border: 1px solid #e9ecef;
+ padding: 8px; border-radius: 20px; font-weight: 600; font-size: 0.8rem; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+ }
+ .meta-btn-quick:hover { background: #f0f2f5; border-color: var(--lm-blue); }
+
+ /* Card de Pagamento Blip Payments */
+ .blip-payments-card {
+ background: #fdfdfd; border: 1px solid #dee2e6; border-radius: 12px; margin-top: 8px; overflow: hidden;
+ box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+ }
+ .blip-pay-header {
+ background: linear-gradient(90deg, #0091FF, #0056B3); color: white; padding: 10px 12px;
+ display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; font-weight: 600;
+ }
+ .blip-pay-body { padding: 12px; color: var(--txt-main); }
+ .blip-pay-title { font-weight: 600; font-size: 0.9rem; color: var(--lm-blue); margin-bottom: 4px; }
+ .blip-pay-value { font-size: 1.2rem; font-weight: 700; color: #25D366; margin: 6px 0; }
+ .blip-pay-details { font-size: 0.75rem; color: #667781; line-height: 1.3; margin-bottom: 10px; }
+ .blip-pay-btn {
+ width: 100%; background: #25D366; color: white; border: none; padding: 10px; font-weight: 700;
+ border-radius: 8px; cursor: pointer; text-align: center; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; gap: 8px;
+ }
+ .blip-pay-btn:hover { background: #20ba5a; }
+
+ /* WHATSAPP FLOWS COMPONENTES GERAIS */
+ .flows-overlay {
+ position: absolute; bottom: 0; left: 0; right: 0; top: 0;
+ background: rgba(0,0,0,.4); z-index: 50; border-radius: 0 0 32px 32px;
+ display: none; flex-direction: column; justify-content: flex-end;
+ }
+ .flows-sheet {
+ background: #fff; border-radius: 16px 16px 0 0;
+ overflow: hidden; display: flex; flex-direction: column; max-height: 85%;
+ }
+ .flows-drag { background: #f0f2f5; padding: 7px 0 4px; display: flex; justify-content: center; flex-shrink: 0; }
+ .flows-drag-pill { width: 34px; height: 4px; background: #ccc; border-radius: 4px; }
+ .flows-topbar {
+ background: #f0f2f5; display: flex; align-items: center; justify-content: space-between;
+ padding: 3px 12px 8px; flex-shrink: 0;
+ }
+ .f-cancel { font-size: 13px; color: var(--lm-orange); font-weight: 500; cursor: pointer; }
+ .f-title { font-size: 14px; font-weight: 600; color: #111; }
+ .f-more { font-size: 17px; color: #555; }
+ .flows-scroll { overflow-y: auto; overflow-x: hidden; padding: 15px 20px; flex: 1; }
+ .flows-foot { padding: 9px 14px; border-top: 1px solid #f0f0f0; flex-shrink: 0; text-align: center; font-size: 11px; color: #aaa; }
+ .flows-foot a { color: var(--azul-blip); text-decoration: none; }
+
+ /* FORMULÁRIOS NO FLOWS */
+ .f-input { width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 10px 12px; margin-bottom: 15px; font-size: 14px; color: #111; background: #fff; }
+ .f-input:focus { outline: none; border-color: var(--lm-orange); }
+ .f-label { font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px; display: block; }
+
+ /* Elementos do Calendário */
+ .f-cal { width: 100%; margin-bottom: 15px; }
+ .f-cal-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+ .f-cal-month { font-size: 14px; font-weight: 600; color: #111; text-transform: capitalize; }
+ .f-cal-nav { font-size: 18px; color: var(--lm-orange); padding: 0 5px; cursor: pointer; }
+ .f-cal table { width: 100%; border-collapse: collapse; }
+ .f-cal th { font-size: 11px; color: #888; font-weight: 500; text-align: center; padding: 4px 0; }
+ .f-cal td { font-size: 13px; text-align: center; padding: 6px 0; color: #333; cursor: default; }
+ .f-cal td.fd { color: #ccc; opacity: 0.5; } /* Dias Indisponíveis/Passados */
+ .f-cal td.fb { font-weight: 500; color: #777; } /* Ocupado */
+ .f-cal td.fg { color: var(--lm-orange); font-weight: 700; cursor: pointer; } /* Vago (Laranja) */
+ .f-cal td.fs { background: var(--lm-orange); color: #fff; border-radius: 50%; cursor: pointer; font-weight: 700; } /* Selecionado */
+
+ /* Slots de Horário */
+ .f-time-lbl { font-size: 13px; font-weight: 600; color: #111; margin-bottom: 8px; margin-top: 5px; }
+ .f-time {
+ display: flex; align-items: center; justify-content: space-between;
+ border: 1px solid #e0e0e0; border-radius: 8px; padding: 10px 12px;
+ margin-bottom: 8px; font-size: 13.5px; color: #111;
+ background: #fff; cursor: pointer; transition: all 0.2s;
+ }
+ .f-time.sel { background: var(--lm-orange-light); border-color: var(--lm-orange); }
+ .f-tick { color: var(--lm-orange); font-size: 16px; font-weight: bold; }
+ 
+ .f-cta {
+ background: var(--lm-orange); color: #fff; border: none; border-radius: 8px;
+ padding: 13px; width: 100%; font-size: 15px; font-weight: 600;
+ cursor: pointer; margin-top: 15px;
+ }
+ .f-cta:hover { background: #e66000; }
+
+ .wa-footer { background: #f0f2f5; padding: 10px; display: flex; align-items: center; gap: 10px; z-index: 2; }
+ .wa-input-mock { flex: 1; background: white; padding: 9px 15px; border-radius: 20px; font-size: 0.85rem; color: #667781; }
+ .wa-mic-mock {
+ width: 36px; height: 36px; background: var(--lm-blue); border-radius: 50%;
+ display: flex; align-items: center; justify-content: center; color: white;
+ }
+ .doc-preview {
+ background: #f0f2f5; border-radius: 6px; padding: 8px; display: flex; align-items: center; gap: 10px; border-left: 4px solid var(--lm-orange);
+ }
+</style>
+</head>
+<body>
+
+ <header>
+ <img src="logo-lm.png" alt="LM Mobilidade" class="logo-lm">
+ <img src="Marca-Blip-_blue-black-2.png" alt="Blip" class="logo-blip">
+ </header>
+
+ <main>
+ <div class="control-panel">
+ <h2>Jornadas Conversacionais</h2>
+ <p class="subtitle">Selecione o fluxo para visualizar a experiência do condutor no WhatsApp com foco nas soluções nativas Blip (Flows & Payments).</p>
+ 
+ <button class="journey-btn" onclick="switchJourney('onboarding_faq')">
+ <h3>🤖 1. Onboarding & Tracking (IA)</h3>
+ <p>Gestão de ansiedade na entrega e FAQ automático sobre contrato de locação.</p>
+ </button>
+
+ <button class="journey-btn" onclick="switchJourney('manutencao')">
+ <h3>🟢 2. Manutenção Programada (Flows)</h3>
+ <p>Notificação de revisão e autoatendimento integrado com WhatsApp Flows (Calendário).</p>
+ </button>
+
+ <button class="journey-btn active" onclick="switchJourney('sinistro')">
+ <h3>📸 3. Assistência & Sinistro</h3>
+ <p>Acessibilidade 24/7 com validação de dados via Flows, Quick Replies e envio de fotos para vistoria.</p>
+ </button>
+
+ <button class="journey-btn" onclick="switchJourney('renovacao')">
+ <h3>💳 4. Renovação & Devolução (Flows/Payments)</h3>
+ <p>Renovação com pré-validação de dados, jornada de Upsell via Blip Payments (Pix/Cartão) e agendamento de devolução.</p>
+ </button>
+
+ <button class="journey-btn" onclick="switchJourney('desbloqueio_app')">
+ <h3>🚀 5. Desbloqueio de Carro para App</h3>
+ <p>Para motoristas parceiros: validação OCR e desbloqueio imediato via Blip Payments.</p>
+ </button>
+ 
+ <button class="journey-btn" style="text-align: center; justify-content: center; margin-top: 15px; border: 1px solid rgba(255,255,255,0.2);" onclick="resetChat()">
+ 🔄 Reiniciar Chat Atual
+ </button>
+ </div>
+
+ <div class="phone-container">
+ <div class="phone-screen">
+ 
+ <div class="wa-header">
+ <div class="wa-avatar">LM</div>
+ <div class="wa-info">
+ <h4>LM Mobilidade <span class="wa-badge"></span></h4>
+ <p>Conta comercial oficial</p>
+ </div>
+ </div>
+
+ <div class="wa-chat-body" id="chatBody">
+ </div>
+
+ <div class="flows-overlay" id="flowsOverlayCalendar">
+ <div class="flows-sheet">
+ <div class="flows-drag"><div class="flows-drag-pill"></div></div>
+ <div class="flows-topbar">
+ <span class="f-cancel" onclick="closeFlows()">Cancelar</span>
+ <span class="f-title" id="flowsTitleCalendar">Escolha a Data</span>
+ <span class="f-more">···</span>
+ </div>
+ <div class="flows-scroll">
+ <div class="f-cal">
+ <div class="f-cal-hdr">
+ <span class="f-cal-month">junho de 2026</span>
+ <div><span class="f-cal-nav">‹</span>&nbsp;<span class="f-cal-nav">›</span></div>
+ </div>
+ <table>
+ <tr><th>DOM</th><th>SEG</th><th>TER</th><th>QUA</th><th>QUI</th><th>SEX</th><th>SÁB</th></tr>
+ <tr>
+ <td class="fd"></td><td class="fd">1</td><td class="fd">2</td><td class="fd">3</td><td class="fd">4</td><td class="fd">5</td><td class="fd">6</td>
+ </tr>
+ <tr>
+ <td class="fd">7</td><td class="fb">8</td><td class="fb">9</td><td class="fb">10</td><td class="fb">11</td><td class="fb">12</td><td class="fd">13</td>
+ </tr>
+ <tr>
+ <td class="fd">14</td><td class="fb">15</td><td class="fb">16</td><td class="fg" onclick="selectFlowsDate(this, '17/06')">17</td><td class="fb">18</td><td class="fg" onclick="selectFlowsDate(this, '19/06')">19</td><td class="fd">20</td>
+ </tr>
+ <tr>
+ <td class="fd">21</td><td class="fb">22</td><td class="fb">23</td><td class="fs" onclick="selectFlowsDate(this, '24/06')">24</td><td class="fb">25</td><td class="fg" onclick="selectFlowsDate(this, '26/06')">26</td><td class="fd">27</td>
+ </tr>
+ <tr>
+ <td class="fd">28</td><td class="fg" onclick="selectFlowsDate(this, '29/06')">29</td><td class="fb">30</td><td class="fd"></td><td class="fd"></td><td class="fd"></td><td class="fd"></td>
+ </tr>
+ </table>
+ </div>
+ 
+ <div class="f-time-lbl">Horários livres:</div>
+ <div class="f-time sel" onclick="selectFlowsTime(this, '09:00')"><span>09:00 AM</span><span class="f-tick">✓</span></div>
+ <div class="f-time" onclick="selectFlowsTime(this, '10:30')"><span>10:30 AM</span></div>
+ <div class="f-time" onclick="selectFlowsTime(this, '14:00')"><span>02:00 PM</span></div>
+ 
+ <button class="f-cta" onclick="confirmFlowsCalendar()">Confirmar Escolha</button>
+ </div>
+ <div class="flows-foot">Gerenciada com segurança por LM. <a href="#">Termos</a></div>
+ </div>
+ </div>
+
+ <div class="flows-overlay" id="flowsOverlayAuth">
+ <div class="flows-sheet">
+ <div class="flows-drag"><div class="flows-drag-pill"></div></div>
+ <div class="flows-topbar">
+ <span class="f-cancel" onclick="closeFlows()">Cancelar</span>
+ <span class="f-title" id="flowsTitleAuth">Autenticação de Cliente</span>
+ <span class="f-more">···</span>
+ </div>
+ <div class="flows-scroll">
+ <label class="f-label">Placa do Veículo</label>
+ <input type="text" class="f-input" placeholder="ABC-1234">
+
+ <label class="f-label">Tipo de Condutor</label>
+ <select class="f-input" id="authProfile" onchange="toggleAuthDoc()">
+ <option value="corporativo">Plano Corporativo (CNPJ/Empresa)</option>
+ <option value="app">Motorista de Aplicativo (CPF)</option>
+ </select>
+
+ <label class="f-label" id="docLabel">CNPJ ou Nome da Empresa</label>
+ <input type="text" class="f-input" id="docInput" placeholder="Digite aqui">
+
+ <button class="f-cta" onclick="confirmFlowsAuth()">Autenticar Acesso</button>
+ </div>
+ <div class="flows-foot">Dados protegidos de ponta a ponta.</div>
+ </div>
+ </div>
+
+ <div class="flows-overlay" id="flowsOverlayData">
+ <div class="flows-sheet">
+ <div class="flows-drag"><div class="flows-drag-pill"></div></div>
+ <div class="flows-topbar">
+ <span class="f-cancel" onclick="closeFlows()">Cancelar</span>
+ <span class="f-title" id="flowsTitleData">Confirmar Dados</span>
+ <span class="f-more">···</span>
+ </div>
+ <div class="flows-scroll">
+ <p style="font-size:12px; color:#666; margin-bottom:15px; line-height: 1.4;">Seus dados já estão preenchidos. Altere apenas se algo estiver incorreto para a emissão do novo contrato.</p>
+
+ <label class="f-label">Nome Completo</label>
+ <input type="text" class="f-input" value="João da Silva">
+
+ <label class="f-label">E-mail</label>
+ <input type="email" class="f-input" value="joao.silva@email.com">
+
+ <label class="f-label">Celular</label>
+ <input type="text" class="f-input" value="(11) 99999-8888">
+
+ <label class="f-label">Endereço de Faturamento</label>
+ <input type="text" class="f-input" value="Av. Paulista, 1000 - São Paulo, SP">
+
+ <button class="f-cta" onclick="confirmFlowsData()">Salvar e Continuar</button>
+ </div>
+ <div class="flows-foot">Gerenciada por LM.</div>
+ </div>
+ </div>
+
+ <div class="wa-footer">
+ <div class="wa-input-mock">Mensagem</div>
+ <div class="wa-mic-mock">
+ <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>
+ </div>
+ </div>
+
+ </div>
+ </div>
+ </main>
+
+ <script>
+ let flowsSelectedDate = "24/06";
+ let flowsSelectedTime = "09:00";
+ let flowsNextStep = 0;
+
+ function closeFlows() {
+ document.getElementById('flowsOverlayCalendar').style.display = 'none';
+ document.getElementById('flowsOverlayAuth').style.display = 'none';
+ document.getElementById('flowsOverlayData').style.display = 'none';
+ }
+
+ /* --- LÓGICA DO CALENDÁRIO --- */
+ function openFlowsCalendar(title, nextStepIndex) {
+ document.getElementById('flowsTitleCalendar').innerText = title;
+ flowsNextStep = nextStepIndex;
+ document.getElementById('flowsOverlayCalendar').style.display = 'flex';
+ }
+ function selectFlowsDate(element, dateVal) {
+ if(element.classList.contains('fd') || element.classList.contains('fb')) return;
+ document.querySelectorAll('.f-cal td.fs').forEach(el => { el.classList.remove('fs'); el.classList.add('fg'); });
+ element.classList.remove('fg'); element.classList.add('fs');
+ flowsSelectedDate = dateVal;
+ }
+ function selectFlowsTime(element, timeVal) {
+ document.querySelectorAll('.f-time').forEach(el => {
+ el.classList.remove('sel');
+ const tick = el.querySelector('.f-tick');
+ if (tick) tick.remove();
+ });
+ element.classList.add('sel');
+ element.innerHTML += '<span class="f-tick">✓</span>';
+ flowsSelectedTime = timeVal;
+ }
+ function confirmFlowsCalendar() {
+ closeFlows();
+ sendUserMessage(`📅 Selecionado no Flows: Dia ${flowsSelectedDate} às ${flowsSelectedTime}`);
+ currentStep = flowsNextStep;
+ setTimeout(renderStep, 800);
+ }
+
+ /* --- LÓGICA DA AUTENTICAÇÃO --- */
+ function openFlowsAuth(title, nextStepIndex) {
+ document.getElementById('flowsTitleAuth').innerText = title;
+ flowsNextStep = nextStepIndex;
+ document.getElementById('flowsOverlayAuth').style.display = 'flex';
+ }
+ function toggleAuthDoc() {
+ const val = document.getElementById('authProfile').value;
+ const lbl = document.getElementById('docLabel');
+ lbl.innerText = val === 'app' ? 'CPF do Motorista' : 'CNPJ ou Nome da Empresa';
+ }
+ function confirmFlowsAuth() {
+ closeFlows();
+ sendUserMessage(`🔒 Formulário de autenticação enviado.`);
+ currentStep = flowsNextStep;
+ setTimeout(renderStep, 800);
+ }
+
+ /* --- LÓGICA DE VALIDAÇÃO DE DADOS --- */
+ function openFlowsData(title, nextStepIndex) {
+ document.getElementById('flowsTitleData').innerText = title;
+ flowsNextStep = nextStepIndex;
+ document.getElementById('flowsOverlayData').style.display = 'flex';
+ }
+ function confirmFlowsData() {
+ closeFlows();
+ sendUserMessage(`📝 Dados cadastrais confirmados.`);
+ currentStep = flowsNextStep;
+ setTimeout(renderStep, 800);
+ }
+
+
+ const journeys = {
+ onboarding_faq: [
+ {
+ type: 'bot',
+ text: 'Olá, João! 🚙 A sua assinatura com a <b>LM Mobilidade</b> está confirmada. Sou o seu assistente virtual e estou aqui para acompanhar toda a sua jornada.<br><br>Seu novo Jeep Compass está em fase de preparação. Como posso te ajudar hoje?',
+ buttons: [
+ { text: '📍 Rastrear Carro', next: 1 },
+ { text: '📝 Dúvidas Contrato', next: 2 }
+ ]
+ },
+ {
+ type: 'bot',
+ text: 'Seu carro está na etapa: <b>Emplacamento e Documentação</b> 🪪.<br>A previsão de liberação para retirada na concessionária parceira é dia <b>15/10</b>. Estamos cuidando de tudo para você não se preocupar com burocracia!',
+ actionSim: () => {
+ setTimeout(() => {
+ sendUserMessage("E como funciona se eu passar do limite de KM no mês?");
+ setTimeout(() => {
+ sendBotMessage("🤖 <b>Resposta Rápida (IA):</b><br>Pelo seu contrato atual, sua franquia é de <b>1.000 km/mês</b>. O acerto é anual.<br><br>Se ao final de 12 meses você ultrapassar 12.000 km, será cobrado R$ 0,45 por KM excedente. Posso ajudar com mais alguma dúvida?", null, null);
+ }, 1500);
+ }, 3000);
+ }
+ },
+ {
+ type: 'bot',
+ text: 'Claro! Você pode me fazer perguntas abertas sobre o seu contrato, franquia de quilometragem, condutores adicionais ou uso do veículo. O que deseja saber?',
+ actionSim: () => {
+ setTimeout(() => {
+ sendUserMessage("Posso colocar minha esposa para dirigir também?");
+ setTimeout(() => {
+ sendBotMessage("🤖 <b>Resposta Rápida (IA):</b><br>Sim! Você pode cadastrar até 3 condutores adicionais sem custo extra. Deseja que eu envie o link para o cadastro?", null, [
+ { text: 'Sim, enviar', next: 1 },
+ { text: 'Agora não', next: 1 }
+ ]);
+ }, 1500);
+ }, 3000);
+ }
+ }
+ ],
+ manutencao: [
+ {
+ type: 'bot',
+ text: '⚠️ <b>Aviso de Manutenção Preventiva</b><br><br>Olá, João! O hodômetro do seu veículo placa <b>ABC-1234</b> está se aproximando dos 10.000 km.<br><br>Para sua segurança e para manter a garantia, precisamos agendar a revisão. Vamos fazer isso agora?',
+ buttons: [
+ { text: '📅 Agendar Revisão', next: 1 },
+ { text: '📄 Pegar CRLV Atual', next: 3 }
+ ]
+ },
+ {
+ type: 'action',
+ actionSim: () => {
+ setTimeout(() => { openFlowsCalendar('Agendar Revisão LM', 2); }, 1000);
+ }
+ },
+ {
+ type: 'bot',
+ text: '✅ <b>Manutenção Agendada via WhatsApp Flows!</b><br><br>Local: Oficina Central Premium.<br>O custo já está coberto pela sua assinatura LM. Enviaremos um lembrete um dia antes. Boa viagem! 🚗💨'
+ },
+ {
+ type: 'bot',
+ text: 'Aqui está a versão digital atualizada do documento do seu carro (CRLV). Mantenha sempre no seu celular ou no app da LM Mobilidade.',
+ actionSim: () => {
+ setTimeout(() => { sendUserDocument("CRLV_ABC1234_2026.pdf"); }, 1000);
+ }
+ }
+ ],
+ sinistro: [
+ {
+ type: 'bot',
+ text: 'Compreendo que você precisa de assistência. Para sua segurança e para enviarmos o socorro de forma assertiva, precisamos autenticar o seu acesso informando os dados do veículo e do condutor.',
+ buttons: [
+ { text: '🔐 Iniciar Autenticação', next: 1 }
+ ]
+ },
+ {
+ type: 'action',
+ actionSim: () => {
+ setTimeout(() => { openFlowsAuth('Validação de Identidade', 2); }, 500);
+ }
+ },
+ {
+ type: 'bot',
+ text: '✅ <b>Identidade e Veículo Confirmados!</b><br><br>Veículo: <b>ABC-1234</b>.<br>Por favor, confirme qual é a situação de emergência para direcionarmos o guincho correto:',
+ buttons: [
+ { text: '💥 Bati o carro / Sinistro', next: 3 },
+ { text: '🔧 Pane Mecânica', next: 6 }
+ ]
+ },
+ {
+ type: 'bot',
+ text: 'Sinto muito pelo ocorrido! O mais importante é saber se todos estão bem. 🙏<br><br>Para agilizar a abertura do sinistro e a reserva do seu carro substituto, por favor, tire uma foto clara da avaria do veículo e envie aqui.',
+ actionSim: () => {
+ setTimeout(() => {
+ sendUserImageMock();
+ setTimeout(() => {
+ sendBotMessage("📸 <b>Foto recebida e analisada.</b><br>Nosso sistema registrou a colisão frontal. Seu guincho já foi acionado e chegará em aproximadamente <b>25 minutos</b>.<br><br>Como seu plano prevê, liberei seu <b>Voucher de Carro Reserva</b>.", null, [
+ { text: '🎟️ Ver Voucher Reserva', next: 4 }
+ ]);
+ }, 2000);
+ }, 2500);
+ }
+ },
+ {
+ type: 'bot',
+ text: 'Seu código de carro reserva é <b>LM-RES-9982</b>. Um carro de aplicativo também foi acionado para te levar até a locadora parceira mais próxima. Nossa equipe humana assumirá este chat agora para te acompanhar até você estar seguro.'
+ },
+ {
+ type: 'bot', 
+ text: ''
+ },
+ {
+ type: 'bot',
+ text: 'Entendido. Um guincho está sendo direcionado para a última localização de GPS registrada pelo seu veículo. Tempo estimado: 30 minutos.'
+ }
+ ],
+ renovacao: [
+ {
+ type: 'bot',
+ text: 'Olá, João! 🌟 Faltam apenas <b>30 dias</b> para o encerramento do seu contrato atual com a LM Mobilidade.<br><br>Preparamos propostas exclusivas com <b>checkout nativo via Blip Payments</b> para você renovar sem nenhuma fricção ou burocracia:',
+ listMenu: {
+ header: 'Opções de Final de Contrato',
+ options: [
+ { text: 'Renovar mesmo carro (-10%)', next: 1 },
+ { text: '🔄 Upsell: Trocar por SUV', next: 4 },
+ { text: '📅 Agendar Devolução do Veículo', next: 7 }
+ ]
+ }
+ },
+ // 1 - Renovar mesmo carro
+ {
+ type: 'bot',
+ text: 'Excelente escolha! Antes de gerarmos o seu novo contrato digital, por favor, valide seus dados cadastrais em nosso sistema para garantir que tudo está correto.',
+ buttons: [
+ { text: '📝 Confirmar Dados', next: 2 }
+ ]
+ },
+ // 2
+ {
+ type: 'action',
+ actionSim: () => {
+ setTimeout(() => { openFlowsData('Validar Dados', 3); }, 500);
+ }
+ },
+ // 3
+ {
+ type: 'bot',
+ text: '✅ Dados atualizados com sucesso!<br><br>Mantendo o seu Compass atual, a sua mensalidade cai para <b>R$ 2.250</b>.<br><br>Efetue o pagamento da primeira mensalidade abaixo de forma 100% segura sem sair do WhatsApp:',
+ isBlipPayment: true,
+ paymentDetails: {
+ title: 'Renovação Contrato LM - Jeep Compass',
+ value: 'R$ 2.250,00',
+ desc: 'Referente à 1ª parcela da renovação automática da assinatura anual.',
+ next: 9
+ }
+ },
+ // 4 - Upsell
+ {
+ type: 'bot',
+ text: 'Você merece esse upgrade! 😎 Temos o novo <b>Jeep Commander 7 lugares</b> disponível para entrega imediata.<br><br>Antes de gerarmos o novo contrato, por favor, valide os seus dados cadastrais no botão.',
+ buttons: [
+ { text: '📝 Confirmar Dados', next: 5 }
+ ]
+ },
+ // 5
+ {
+ type: 'action',
+ actionSim: () => {
+ setTimeout(() => { openFlowsData('Validar Dados', 6); }, 500);
+ }
+ },
+ // 6
+ {
+ type: 'bot',
+ text: '✅ Dados confirmados!<br><br>A nova mensalidade do Commander será de R$ 3.800. Faça o pagamento da taxa de adesão/primeira parcela via Blip Payments para garantir o lote:',
+ isBlipPayment: true,
+ paymentDetails: {
+ title: 'Upsell LM Assinatura - Jeep Commander',
+ value: 'R$ 3.800,00',
+ desc: 'Primeira mensalidade do upgrade de categoria + ativação do veículo.',
+ next: 9
+ }
+ },
+ // 7 - Agendar devolução
+ {
+ type: 'action',
+ actionSim: () => {
+ setTimeout(() => { openFlowsCalendar('Agendar Devolução LM', 8); }, 1000);
+ }
+ },
+ // 8
+ {
+ type: 'bot',
+ text: '✅ <b>Devolução Agendada com Sucesso via Flows!</b><br><br>Por favor, entregue o carro na base LM selecionada na data e horário combinados. O veículo deve estar limpo e com o tanque abastecido conforme contrato. Agradecemos por ter rodado conosco! 🤝'
+ },
+ // 9 - Sucesso Pagamento
+ {
+ type: 'bot',
+ text: '🔄 <b>Processando transação via Blip Payments...</b><br><br>Status: 🟩 <b>PAGAMENTO APROVADO COM SUCESSO!</b><br><br>Parabéns, João! Seu contrato foi renovado e assinado digitalmente de forma automática. O comprovante e a cópia do termo foram enviados para o seu e-mail. 🚀'
+ }
+ ],
+ desbloqueio_app: [
+ {
+ type: 'bot',
+ text: 'Olá, Motorista Parceiro! 🚖<br><br>Identificamos que o seu veículo de placa <b>XYZ-5678</b> foi temporariamente bloqueado devido à ausência do pagamento da sua assinatura semanal.<br><br>Sabemos que você precisa rodar! Vamos resolver isso agora mesmo de forma automatizada?',
+ buttons: [
+ { text: '💳 Pagar Semanal via Pix', next: 1 },
+ { text: '🧾 Já paguei, enviar recibo', next: 2 }
+ ]
+ },
+ {
+ type: 'bot',
+ text: 'Com o <b>Blip Payments</b>, seu pagamento é compensado na hora e o desbloqueio do carro ocorre em minutos. Efetue o pagamento da sua semana pendente abaixo:',
+ isBlipPayment: true,
+ paymentDetails: {
+ title: 'Regularização Semanal - LM App Driver',
+ value: 'R$ 650,00',
+ desc: 'Plano Semanal LM Mobilidade para Aplicativos (Placa XYZ-5678).',
+ next: 3
+ }
+ },
+ {
+ type: 'bot',
+ text: 'Sem problemas! Envie por favor a foto ou o arquivo PDF do seu comprovante de pagamento Pix ou bancário aqui no chat para que nossa Inteligência Artificial faça a validação instantânea.',
+ actionSim: () => {
+ setTimeout(() => {
+ sendUserDocument("Comprovante_Pix_650.pdf");
+ setTimeout(() => {
+ sendBotMessage("🔍 <b>Analisando comprovante via OCR...</b><br>Identificamos o pagamento de R$ 650,00 destinado à LM Mobilidade em nossa conta jurídica. Autenticação realizada com sucesso! ✅", null, null, () => {
+ currentStep = 3;
+ setTimeout(renderStep, 1500);
+ });
+ }, 2000);
+ }, 2500);
+ }
+ },
+ {
+ type: 'bot',
+ text: '⚡ <b>COMANDO DE DESBLOQUEIO ENVIADO!</b> ⚡<br><br>Seu pagamento foi validado e o sinal de liberação foi enviado via satélite para o rastreador do seu veículo.<br><br>🚗 Em até <b>5 minutos</b> o motor estará liberado para dar a partida. Boas corridas e fature bastante hoje! 🚀'
+ }
+ ]
+ };
+
+ let currentJourneyId = 'sinistro';
+ let currentStep = 0;
+
+ function switchJourney(key) {
+ currentJourneyId = key;
+ currentStep = 0;
+ document.querySelectorAll('.journey-btn').forEach(btn => btn.classList.remove('active'));
+ 
+ const targetBtn = Array.from(document.querySelectorAll('.journey-btn')).find(btn => btn.getAttribute('onclick').includes(key));
+ if (targetBtn) targetBtn.classList.add('active');
+ 
+ resetChat();
+ }
+
+ function resetChat() {
+ document.getElementById('chatBody').innerHTML = '';
+ currentStep = 0;
+ closeFlows();
+ renderStep();
+ }
+
+ function renderStep() {
+ const journey = journeys[currentJourneyId];
+ if (currentStep >= journey.length) return;
+
+ const stepData = journey[currentStep];
+ if (stepData.type === 'bot') {
+ if (stepData.isBlipPayment) {
+ sendBlipPaymentMessage(stepData.text, stepData.paymentDetails);
+ } else {
+ sendBotMessage(stepData.text, stepData.listMenu, stepData.buttons, stepData.actionSim);
+ }
+ } else if (stepData.type === 'action') {
+ if(stepData.actionSim) stepData.actionSim();
+ }
+ }
+
+ function sendBotMessage(htmlText, listMenu = null, buttons = null, callback = null) {
+ const chatBody = document.getElementById('chatBody');
+ const msgDiv = document.createElement('div');
+ msgDiv.className = 'msg msg-bot';
+ 
+ let content = `<div>${htmlText}</div>`;
+ 
+ if (listMenu) {
+ content += `<div class="meta-list-container">`;
+ content += `<div class="meta-list-header">${listMenu.header}</div>`;
+ listMenu.options.forEach((opt) => {
+ content += `<div class="meta-menu-option" onclick="handleMenuSelection('${opt.text}', ${opt.next})">${opt.text}</div>`;
+ });
+ content += `</div>`;
+ }
+
+ if (buttons && buttons.length > 0) {
+ content += `<div class="meta-buttons-inline">`;
+ buttons.forEach((btn) => {
+ content += `<button class="meta-btn-quick" onclick="handleMenuSelection('${btn.text}', ${btn.next})">${btn.text}</button>`;
+ });
+ content += `</div>`;
+ }
+
+ const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+ content += `<span class="msg-time">${time}</span>`;
+ 
+ msgDiv.innerHTML = content;
+ chatBody.appendChild(msgDiv);
+ chatBody.scrollTop = chatBody.scrollHeight;
+
+ if (callback) callback();
+ }
+
+ function sendBlipPaymentMessage(htmlText, details) {
+ const chatBody = document.getElementById('chatBody');
+ const msgDiv = document.createElement('div');
+ msgDiv.className = 'msg msg-bot';
+ 
+ let content = `<div>${htmlText}</div>`;
+ 
+ const uniqueId = Date.now();
+ 
+ content += `
+ <div class="blip-payments-card">
+ <div class="blip-pay-header">
+ <span>PAGAMENTO SEGURO</span>
+ <span style="font-weight:900; font-style:italic; color:#fff; font-size:0.85rem;">blip payments</span>
+ </div>
+ <div class="blip-pay-body">
+ <div class="blip-pay-title">${details.title}</div>
+ <div class="blip-pay-details">${details.desc}</div>
+ <div class="blip-pay-value">${details.value}</div>
+ 
+ <div style="background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 8px; padding: 10px; margin-bottom: 12px;">
+ <div style="font-size:0.75rem; font-weight:600; color:#667781; margin-bottom:8px;">💳 Escolha a forma de pagamento:</div>
+ <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem; color:#111; margin-bottom:6px; cursor:pointer;">
+ <input type="radio" name="pay_method_${uniqueId}" checked> 🟩 Pix (Aprovação imediata)
+ </label>
+ <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem; color:#111; cursor:pointer;">
+ <input type="radio" name="pay_method_${uniqueId}"> 💳 Cartão de Crédito (Até 12x)
+ </label>
+ </div>
+ 
+ <button class="blip-pay-btn" onclick="handleMenuSelection('💳 Finalizar Transação', ${details.next})">
+ <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 15l-4-4 1.41-1.41L10 13.17l7.59-7.59L19 7l-9 9z"/></svg>
+ Pagar no WhatsApp
+ </button>
+ </div>
+ </div>
+ `;
+ 
+ const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+ content += `<span class="msg-time">${time}</span>`;
+ 
+ msgDiv.innerHTML = content;
+ chatBody.appendChild(msgDiv);
+ chatBody.scrollTop = chatBody.scrollHeight;
+ }
+
+ function sendUserMessage(text) {
+ const chatBody = document.getElementById('chatBody');
+ const msgDiv = document.createElement('div');
+ msgDiv.className = 'msg msg-user';
+ 
+ const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+ msgDiv.innerHTML = `<div>${text}</div><span class="msg-time">${time}</span>`;
+ 
+ chatBody.appendChild(msgDiv);
+ chatBody.scrollTop = chatBody.scrollHeight;
+ }
+
+ function sendUserDocument(fileName) {
+ const chatBody = document.getElementById('chatBody');
+ const msgDiv = document.createElement('div');
+ msgDiv.className = 'msg msg-user';
+ 
+ const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+ msgDiv.innerHTML = `
+ <div class="doc-preview">
+ <svg width="24" height="24" viewBox="0 0 24 24" fill="#667781"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+ <span style="font-weight:500; font-size:0.8rem; color:#111b21;">${fileName}</span>
+ </div>
+ <span class="msg-time">${time}</span>`;
+ 
+ chatBody.appendChild(msgDiv);
+ chatBody.scrollTop = chatBody.scrollHeight;
+ }
+
+ function sendUserImageMock() {
+ const chatBody = document.getElementById('chatBody');
+ const msgDiv = document.createElement('div');
+ msgDiv.className = 'msg msg-user';
+ 
+ const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+ msgDiv.innerHTML = `
+ <div style="background: #ccc; width: 200px; height: 120px; border-radius: 8px; display:flex; align-items:center; justify-content:center; color: #555; font-size: 0.8rem; font-weight: bold;">
+ 📸 [Foto da Avaria]
+ </div>
+ <span class="msg-time">${time}</span>`;
+ 
+ chatBody.appendChild(msgDiv);
+ chatBody.scrollTop = chatBody.scrollHeight;
+ }
+
+ function handleMenuSelection(text, nextStep) {
+ sendUserMessage(text);
+ currentStep = nextStep;
+ setTimeout(() => {
+ renderStep();
+ }, 800);
+ }
+
+ renderStep();
+ </script>
+</body>
+</html>
